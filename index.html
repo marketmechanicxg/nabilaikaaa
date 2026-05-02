@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nabila Ika Rahmadani</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+}
+
+/* 🔥 INTRO CINEMATIC */
+#intro {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, #000 40%, #020024 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    transition: 1s;
+}
+
+/* TYPE TEXT */
+.typing {
+    font-family: monospace;
+    font-size: 26px;
+    color: #fff;
+    border-right: 2px solid white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-shadow: 0 0 10px #fff, 0 0 20px #ff4d6d;
+    animation: blink 0.8s infinite;
+}
+
+@keyframes blink {
+    50% { border-color: transparent; }
+}
+
+/* canvas */
+canvas {
+    display: block;
+    cursor: grab;
+}
+canvas:active {
+    cursor: grabbing;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🔥 INTRO BARU -->
+<div id="intro">
+    <div class="typing" id="typeText"></div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+/* 🔥 FOTO */
+const IMAGE_SRC = "img1.jpg";
+
+/* SETTINGS */
+const TEXT = "I LOVE YOU ";
+const FONT_SIZE = 70;
+const DENSITY = 70;
+
+let pixels = [];
+let scale = 1;
+let offsetX = 0;
+let offsetY = 0;
+
+let imgWidth = 0;
+let imgHeight = 0;
+
+/* 🔥 INTRO TYPEWRITER */
+function runIntro(){
+
+    const text = "Initializing memory...\nProcessing...\nI LOVE YOU <3"
+    const el = document.getElementById("typeText");
+
+    let i = 0;
+
+    function typing(){
+        if(i < text.length){
+
+            if(text[i] === "\n"){
+                el.innerHTML += "<br>";
+            } else {
+                el.innerHTML += text[i];
+            }
+
+            i++;
+            setTimeout(typing, 35);
+
+        } else {
+
+            // fade out intro
+            setTimeout(()=>{
+                document.getElementById("intro").style.opacity = 0;
+            }, 800);
+
+            setTimeout(()=>{
+                document.getElementById("intro").style.display = "none";
+
+                // 🔥 sedikit zoom cinematic
+                scale *= 1.05;
+
+                draw();
+            }, 1800);
+        }
+    }
+
+    typing();
+}
+
+/* LOAD IMAGE */
+const img = new Image();
+img.src = IMAGE_SRC;
+
+img.onload = function(){
+
+    const scaleImg = DENSITY / img.width;
+    const w = DENSITY;
+    const h = img.height * scaleImg;
+
+    imgWidth = w * FONT_SIZE;
+    imgHeight = h * FONT_SIZE;
+
+    const temp = document.createElement("canvas");
+    const tctx = temp.getContext("2d");
+
+    temp.width = w;
+    temp.height = h;
+
+    tctx.drawImage(img, 0, 0, w, h);
+
+    const data = tctx.getImageData(0,0,w,h);
+
+    pixels = [];
+
+    for(let y=0; y<h; y++){
+        for(let x=0; x<w; x++){
+            const i = (y * w + x) * 4;
+
+            pixels.push({
+                x: x * FONT_SIZE,
+                y: y * FONT_SIZE,
+                color: `rgb(${data.data[i]},${data.data[i+1]},${data.data[i+2]})`
+            });
+        }
+    }
+
+    /* AUTO FIT (BIAR TETAP AMAN) */
+    const scaleX = canvas.width / imgWidth;
+    const scaleY = canvas.height / imgHeight;
+    scale = Math.min(scaleX, scaleY) * 0.9;
+
+    offsetX = (canvas.width - imgWidth * scale) / 2;
+    offsetY = (canvas.height - imgHeight * scale) / 2;
+
+    runIntro();
+};
+
+/* DRAW (FIX WHITE BUG) */
+function draw(){
+
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.setTransform(scale,0,0,scale,offsetX,offsetY);
+
+    ctx.font = FONT_SIZE + "px monospace";
+
+    let charIndex = 0;
+
+    for(let i=0; i<pixels.length; i++){
+        const p = pixels[i];
+
+        ctx.fillStyle = p.color;
+        const char = TEXT[charIndex % TEXT.length];
+
+        ctx.fillText(char, p.x, p.y);
+
+        charIndex++;
+    }
+}
+
+/* ZOOM */
+canvas.addEventListener("wheel", e=>{
+    e.preventDefault();
+
+    const zoom = e.deltaY < 0 ? 1.1 : 0.9;
+    scale *= zoom;
+
+    scale = Math.max(0.2, Math.min(scale, 20));
+
+    draw();
+});
+
+/* DRAG */
+let dragging = false;
+
+canvas.addEventListener("mousedown", ()=> dragging = true);
+canvas.addEventListener("mouseup", ()=> dragging = false);
+
+canvas.addEventListener("mousemove", e=>{
+    if(dragging){
+        offsetX += e.movementX;
+        offsetY += e.movementY;
+        draw();
+    }
+});
+</script>
+
+</body>
+</html>
